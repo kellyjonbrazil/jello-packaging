@@ -23,6 +23,9 @@
 #   STATIC_PYTHON_CORE_ARCHIVE  Linux only: a core archive made by
 #                               build-core.sh on another machine, if it is not
 #                               in the cache folder
+#   JELLO_OPTIMIZE              bytecode optimization level: 2 (default)
+#                               leaves out docstrings, which jello does not
+#                               use; 1 keeps them
 #   JELLO_MAX_GLIBC             Linux only: fail if the binary needs a newer
 #                               glibc than this (default: 2.35, "any" to
 #                               accept whatever results)
@@ -44,6 +47,7 @@ DIST=${JELLO_DIST:-$HOME/dist}
 BUILD=$HERE/build/$TRIPLE
 
 PYTHON=$(fetch python)/python/bin/python3
+OPTIMIZE=${JELLO_OPTIMIZE:-2}
 
 rm -rf "$BUILD"
 mkdir -p "$BUILD"
@@ -113,6 +117,7 @@ fi
     --core "$CORE" \
     --cc "$CC" \
     --source "$SITE" \
+    --optimize "$OPTIMIZE" \
     --run "import jello.cli; jello.cli.main()" \
     --output "$BUILD/$NAME" \
     --work "$BUILD/work"
@@ -121,12 +126,6 @@ echo
 echo "Checking the binary..."
 cd "$BUILD"
 
-# "jello -v" prints a copyright sign. Like the PyOxidizer binary, this one
-# does not switch the C locale to UTF-8 as python3 does, so in a build
-# container with no locale set it could not print it.
-if [[ $(locale charmap 2> /dev/null) != UTF-8 ]]; then
-    export LC_ALL=C.UTF-8
-fi
 about=$(./$NAME -v)
 echo "$about" | sed -n '1,2p'
 # First line is "jello:  Version: <version>".
