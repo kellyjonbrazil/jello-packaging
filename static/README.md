@@ -16,8 +16,9 @@ Only `build-binary.sh`, `build-windows.sh`, `build-windows.py`,
 identical, so copy changes across rather than editing them here. Because
 `launcher.c`, `build-core.py` and `distributions.txt` are the same, the three
 projects share one cache folder and one Linux core: a machine that has built
-`jc` builds `jello` in seconds. For the same reason the environment variables
-keep their `JC_` names.
+`jc` builds `jello` in seconds. The settings for that shared part have
+neutral names (`STATIC_PYTHON_...`); the ones for `jello` alone start with
+`JELLO_`.
 
 The Windows `.zip` and `.msi` are built the same way, from Linux or macOS;
 see [Windows](#windows) at the end.
@@ -44,7 +45,9 @@ about 430 MB and takes a few minutes. After that a build takes a few seconds.
 On macOS every build links CPython from scratch and takes a few minutes. The
 linker warns there that `-stack_size` is not implemented; that is expected,
 and python-build-standalone's own interpreter is linked the same way.
-Downloads are unpacked under `~/.cache/jc-static`, up to 2.1 GB.
+Downloads are unpacked under `~/.cache/static-python`, up to 2.1 GB. The
+folder is shared with the other projects built the same way (`jc`, `jello`
+and `jtbl`), so a download or Linux core made for one serves them all.
 
 Each build works in its own folder, `static/build/<target>`, where
 `<target>` is the target triple such as `aarch64-apple-darwin`, and leaves
@@ -56,11 +59,11 @@ the other waits. Two builds for the same target need two checkouts.
 
 | Variable | Purpose |
 | --- | --- |
-| `JC_DIST` | Output folder. Default `$HOME/dist`. |
-| `JC_STATIC_CACHE` | Where the downloads are unpacked. Default `$HOME/.cache/jc-static`. |
-| `JC_SITE_DIR` | A folder with `jello` and its dependencies already installed (`pip install --target`). Skips the pip step, for offline builds or an unreleased `jello`. |
-| `JC_CORE_ARCHIVE` | Linux only. A core archive made by `build-core.sh` on another machine, if it is not in the cache folder. |
-| `JC_MAX_GLIBC` | Linux only. The build fails if the binary needs a newer glibc than this. Default `2.35`; `any` disables the check. |
+| `JELLO_DIST` | Output folder. Default `$HOME/dist`. |
+| `STATIC_PYTHON_CACHE` | Where the downloads are unpacked. Default `$HOME/.cache/static-python`. |
+| `JELLO_SITE_DIR` | A folder with `jello` and its dependencies already installed (`pip install --target`). Skips the pip step, for offline builds or an unreleased `jello`. |
+| `STATIC_PYTHON_CORE_ARCHIVE` | Linux only. A core archive made by `build-core.sh` on another machine, if it is not in the cache folder. |
+| `JELLO_MAX_GLIBC` | Linux only. The build fails if the binary needs a newer glibc than this. Default `2.35`; `any` disables the check. |
 
 ## The core, and old Linux build machines
 
@@ -87,10 +90,10 @@ architecture, from the same checkout:
 
     static/build-core.sh
 
-and copy the `jc-core-<target>-<id>.tar.gz` it reports into
-`~/.cache/jc-static/` on the old machine. A container works, for example:
+and copy the `static-python-core-<target>-<id>.tar.gz` it reports into
+`~/.cache/static-python/` on the old machine. A container works, for example:
 
-    docker run --rm -v "$PWD":/work -v "$HOME/.cache/jc-static":/root/.cache/jc-static \
+    docker run --rm -v "$PWD":/work -v "$HOME/.cache/static-python":/root/.cache/static-python \
         -w /work ubuntu:24.04 bash -c 'apt-get update &&
         apt-get install -y curl ca-certificates binutils libc6-dev && static/build-core.sh'
 
@@ -139,7 +142,7 @@ The oldest glibc the binary runs on is decided by the machine that runs
 version that machine offers. The core itself needs nothing newer than glibc
 2.17, wherever it was built.
 
-`build-binary.sh` prints the result and fails above `JC_MAX_GLIBC`. To
+`build-binary.sh` prints the result and fails above `JELLO_MAX_GLIBC`. To
 support older distributions, run it on an older distribution.
 
 ## Updating Python
@@ -209,9 +212,9 @@ Linux and 150 MB on macOS, into the same cache as `build-binary.sh`.
 The build machine needs `bash`, `curl`, `tar` and, for the `.msi`, `wixl`
 from msitools (`brew install msitools`, `apt install wixl` or
 `dnf install msitools`; the `wixl` in Ubuntu 22.04 is too old and stops at
-the `Environment` element). Set `JC_NO_MSI=1` to make only the zip. `JC_DIST`,
-`JC_STATIC_CACHE` and `JC_SITE_DIR` work as for `build-binary.sh`; a
-`JC_SITE_DIR` must hold the Windows wheels, which is what
+the `Environment` element). Set `JELLO_NO_MSI=1` to make only the zip. `JELLO_DIST`,
+`STATIC_PYTHON_CACHE` and `JELLO_SITE_DIR` work as for `build-binary.sh`; a
+`JELLO_SITE_DIR` must hold the Windows wheels, which is what
 `pip install --platform win_amd64 --only-binary=:all: --target` installs.
 
 The llvm-mingw toolchain it uses runs on glibc 2.34 or newer, so on Linux use
