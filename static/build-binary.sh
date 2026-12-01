@@ -116,12 +116,6 @@ echo
 echo "Checking the binary..."
 cd "$BUILD"
 
-# "jello -v" prints a copyright sign. Like the PyOxidizer binary, this one
-# does not switch the C locale to UTF-8 as python3 does, so in a build
-# container with no locale set it could not print it.
-if [[ $(locale charmap 2> /dev/null) != UTF-8 ]]; then
-    export LC_ALL=C.UTF-8
-fi
 about=$(./$NAME -v)
 echo "$about" | sed -n '1,2p'
 # First line is "jello:  Version: <version>".
