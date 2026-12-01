@@ -8,24 +8,24 @@
 #   e.g.  container/run.sh 1.6.1 1
 #         container/run.sh 1.6.1 1 intel
 #
-# Inputs:  $JC_DIST       binaries jello-<version>-linux-<arch>.tar.gz (default ~/dist)
-# Script:  $JC_PACKAGING  checkout containing build-packages.sh (default: this
-#                         repository); packages are written to its dist/ folder
+# Inputs:  $JELLO_DIST       binaries jello-<version>-linux-<arch>.tar.gz (default ~/dist)
+# Script:  $JELLO_PACKAGING  checkout containing build-packages.sh (default: this
+#                            repository); packages are written to its dist/ folder
 # Set CONTAINER_ENGINE=docker to use docker instead of podman.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-PKG=${JC_PACKAGING:-$HERE/..}
-DIST=${JC_DIST:-$HOME/dist}
+PKG=${JELLO_PACKAGING:-$HERE/..}
+DIST=${JELLO_DIST:-$HOME/dist}
 ENGINE=${CONTAINER_ENGINE:-podman}
 IMAGE=jello-fpm
 
 if [ ! -f "$PKG/build-packages.sh" ]; then
-    echo "error: $PKG/build-packages.sh not found (set JC_PACKAGING)" >&2
+    echo "error: $PKG/build-packages.sh not found (set JELLO_PACKAGING)" >&2
     exit 1
 fi
 if [ ! -d "$DIST" ]; then
-    echo "error: binaries folder $DIST not found (set JC_DIST)" >&2
+    echo "error: binaries folder $DIST not found (set JELLO_DIST)" >&2
     exit 1
 fi
 PKG=$(cd "$PKG" && pwd)
