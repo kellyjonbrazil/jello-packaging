@@ -63,6 +63,7 @@ the other waits. Two builds for the same target need two checkouts.
 | `STATIC_PYTHON_CACHE` | Where the downloads are unpacked. Default `$HOME/.cache/static-python`. |
 | `JELLO_SITE_DIR` | A folder with `jello` and its dependencies already installed (`pip install --target`). Skips the pip step, for offline builds or an unreleased `jello`. |
 | `STATIC_PYTHON_CORE_ARCHIVE` | Linux only. A core archive made by `build-core.sh` on another machine, if it is not in the cache folder. |
+| `JELLO_OPTIMIZE` | Bytecode optimization level. Default `2`, which leaves out docstrings, as `jello` does not use them; `1` keeps them, as for `jc`. |
 | `JELLO_MAX_GLIBC` | Linux only. The build fails if the binary needs a newer glibc than this. Default `2.35`; `any` disables the check. |
 
 ## The core, and old Linux build machines
@@ -125,8 +126,11 @@ On one machine, the same inputs give a byte-for-byte identical binary.
 As with the PyOxidizer build, modules have no `__file__`, and the C locale is
 not switched to UTF-8 as `python3` does it: with no `LANG` or `LC_ALL` set,
 output is limited to ASCII, and `jello -v`, which prints a copyright sign,
-fails. Unlike the PyOxidizer build, docstrings are kept
-(optimization level 1, as for `jc`), because the launcher is shared.
+fails. Docstrings are left out, as in the
+PyOxidizer build (`build.py --optimize 2`, see `JELLO_OPTIMIZE`).
+`sys.flags.optimize` still reads 1, because the launcher shared with `jc`
+starts the interpreter at that level; it only affects code compiled while
+jello runs, which drops `assert` statements either way.
 
 Extension modules that need a large third-party library are left out, as the
 PyOxidizer `no-libraries` filter did on Linux: `_ssl`, `_hashlib`, `_sqlite3`,
@@ -212,8 +216,9 @@ Linux and 150 MB on macOS, into the same cache as `build-binary.sh`.
 The build machine needs `bash`, `curl`, `tar` and, for the `.msi`, `wixl`
 from msitools (`brew install msitools`, `apt install wixl` or
 `dnf install msitools`; the `wixl` in Ubuntu 22.04 is too old and stops at
-the `Environment` element). Set `JELLO_NO_MSI=1` to make only the zip. `JELLO_DIST`,
-`STATIC_PYTHON_CACHE` and `JELLO_SITE_DIR` work as for `build-binary.sh`; a
+the `Environment` element). Set `JELLO_NO_MSI=1` to make only the zip.
+`JELLO_DIST`, `JELLO_OPTIMIZE`, `STATIC_PYTHON_CACHE` and `JELLO_SITE_DIR`
+work as for `build-binary.sh`; a
 `JELLO_SITE_DIR` must hold the Windows wheels, which is what
 `pip install --platform win_amd64 --only-binary=:all: --target` installs.
 
